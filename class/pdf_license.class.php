@@ -43,19 +43,67 @@ dol_include_once('/licensemanager/class/licenselist.class.php');
 class pdf_license extends CommonDocGenerator
 {
 	// private properties
+
+	/**
+	 * @var DoliDB Database handler
+	 */
 	private $_db;
+
+	/**
+	 * @var Societe Issuer of document
+	 */
 	private $_sender;
+
+	/**
+	 * @var array{0:float,1:float} Page format array(width, height)
+	 */
 	private $_format;
+
+	/**
+	 * @var float Bottom margin
+	 */
 	private $_bottom_margin;
+
+	/**
+	 * @var float Right margin
+	 */
 	private $_right_margin;
+
+	/**
+	 * @var float Left margin
+	 */
 	private $_left_margin;
+
+	/**
+	 * @var float Top margin
+	 */
 	private $_top_margin;
+
+	/**
+	 * @var float Page height
+	 */
 	private $_page_height;
+
+	/**
+	 * @var float Page width
+	 */
 	private $_page_width;
 
 	// public properties
+
+	/**
+	 * @var string Model name
+	 */
 	public $name;
+
+	/**
+	 * @var string Model description (short text)
+	 */
 	public $description;
+
+	/**
+	 * @var string Document type
+	 */
 	public $type;
 
 	/**
@@ -296,8 +344,11 @@ class pdf_license extends CommonDocGenerator
 	private function _license(&$pdf,$license,$x,$y,$outputlangs)
 	{
 
-		$licenseCode = '<table><tr><td><b>'.$outputlangs->trans('License').'</b></td><td colspan="2">'.$license->code.'</td></tr></table>';
-		$pdf->writeHTMLCell(150,3,$x,$y, $outputlangs->convToOutputCharset($licenseCode), 1,1,true);
+		if ($license->output_mode == 'text')
+		{
+			$licenseCode = '<table><tr><td><b>'.$outputlangs->trans('License').'</b></td><td colspan="2">'.$license->code.'</td></tr></table>';
+			$pdf->writeHTMLCell(150,3,$x,$y, $outputlangs->convToOutputCharset($licenseCode), 1,1,true);
+		}
 		$y = $pdf->getY()+7;
 		if (!$license->output_mode ||($license->output_mode != 'text'))
 		{
