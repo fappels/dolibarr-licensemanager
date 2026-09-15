@@ -446,6 +446,7 @@ class ActionsLicenseManager extends CommonHookActions
 				$param = "&search_license_note=" . GETPOST('search_license_note', 'alpha');
 				$param .= "&search_identification=" . GETPOST('search_identification', 'alpha');
 				$param .= "&search_license_status=" . GETPOST('search_license_status', 'int');
+				$param .= "&search_license_expired=" . GETPOST('search_license_expired', 'int');
 				$this->resprints = $param;
 			}
 		}
@@ -489,6 +490,15 @@ class ActionsLicenseManager extends CommonHookActions
 				$search_status = GETPOST('search_license_status', 'int');
 				if ($search_status >= 0 && $search_status != '') {
 					$this->resprints .= natural_search('lo.status', $search_status, 1);
+				}
+				$search_license_expired = GETPOST('search_license_expired', 'int');
+				if ($search_license_expired != '' && $search_license_expired >= 0) {
+					$notdebugfreedemotest = "(lo.note IS NULL OR lo.note NOT REGEXP '(debug)|(free)|(demo)|(test)') AND (lo.identification IS NULL OR lo.identification NOT REGEXP '(debug)|(free)|(demo)|(test)')";
+					if ($search_license_expired == 1) {
+						$this->resprints .= " AND lo.date_valid IS NOT NULL AND lo.date_valid < NOW() AND " . $notdebugfreedemotest;
+					} else {
+						$this->resprints .= " AND (lo.date_valid IS NULL OR lo.date_valid >= NOW() OR NOT (" . $notdebugfreedemotest . "))";
+					}
 				}
 			}
 		}
@@ -540,6 +550,10 @@ class ActionsLicenseManager extends CommonHookActions
 				);
 				$this->resprints .= $form->selectarray('search_license_status', $liststatus, $search_status, 1, 0, 0, '', 0, 0, 0, '', 'search_status width100 onrightofpage');
 				$this->resprints .= '</td>';
+				$search_license_expired = GETPOST('search_license_expired', 'int');
+				$this->resprints .= '<td class="liste_titre center">';
+				$this->resprints .= $form->selectyesno('search_license_expired', $search_license_expired, 1, 0, 1, 0, 'width75 onrightofpage');
+				$this->resprints .= '</td>';
 				if (in_array($parameters['currentcontext'], array('webportalpage'))) {
 					$this->resprints .= '<td></td>';
 				}
@@ -580,6 +594,7 @@ class ActionsLicenseManager extends CommonHookActions
 				$this->resprints .= getTitleFieldOfList($langs->trans('DateValid'), 0, $_SERVER["PHP_SELF"], 'license_date_valid', '', $param, '', $sortfield, $sortorder, 'right ');
 				$this->resprints .= getTitleFieldOfList($langs->trans('LicenseNote'), 0, $_SERVER["PHP_SELF"], 'license_note', '', $param, '', $sortfield, $sortorder, 'right ');
 				$this->resprints .= getTitleFieldOfList($langs->trans('LicenseStatus'), 0, $_SERVER["PHP_SELF"], 'license_status', '', $param, '', $sortfield, $sortorder, 'right ');
+				$this->resprints .= getTitleFieldOfList($langs->trans('Expired'), 0, $_SERVER["PHP_SELF"], '', '', $param, '', $sortfield, $sortorder, 'center ');
 				if (in_array($parameters['currentcontext'], array('webportalpage'))) {
 					$this->resprints .= getTitleFieldOfList($langs->trans('LicenseDoc'));
 				}
@@ -646,6 +661,11 @@ class ActionsLicenseManager extends CommonHookActions
 				$this->resprints .= '</th>';
 				$totalarray['nbfield']++;
 
+				$this->resprints .= '<th class="center" data-col="license_expired" scope="col">';
+				$this->resprints .= $langs->trans('Expired');
+				$this->resprints .= '</th>';
+				$totalarray['nbfield']++;
+
 				$this->resprints .= '<th scope="col">';
 				$this->resprints .= $langs->trans('LicenseDoc');
 				$this->resprints .= '</th>';
@@ -703,10 +723,11 @@ class ActionsLicenseManager extends CommonHookActions
 				}
 				$this->resprints .= '<td class="right" title="'.dolPrintHTMLForAttribute($tooltip).'" >' . $obj->identification . '</td>';
 				$this->resprints .= '<td class="right">';
+				$isExpired = false;
 				if (!empty($obj->license_date_valid)) {
 					$date_valid = $this->db->jdate($obj->license_date_valid);
 					if ($date_valid < dol_now() && !preg_match('/(debug)|(free)|(demo)|(test)/i', $obj->license_note) && !preg_match('/(debug)|(free)|(demo)|(test)/i', $obj->identification)) {
-						$this->resprints .= img_picto($langs->trans('Expired'), 'warning', '', 0);
+						$isExpired = true;
 					}
 					$this->resprints .= dol_print_date($date_valid);
 				}
@@ -714,6 +735,11 @@ class ActionsLicenseManager extends CommonHookActions
 				$this->resprints .= '<td class="right">' . $obj->license_note . '</td>';
 				$licenseOrder = new Licenseorder($this->db);
 				$this->resprints .= '<td class="right">' . $licenseOrder->libStatut($obj->license_status, 2) . '</td>';
+				$this->resprints .= '<td class="center">';
+				if ($isExpired) {
+					$this->resprints .= img_picto($langs->trans('Expired'), 'warning', '', 0);
+				}
+				$this->resprints .= '</td>';
 				if (in_array($parameters['currentcontext'], array('webportalpage'))) {
 					/** @var FormWebPortal $form  */
 					//$this->resprints .= '<td class="right">';
