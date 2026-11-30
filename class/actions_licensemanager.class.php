@@ -892,5 +892,34 @@ class ActionsLicenseManager extends CommonHookActions
 		}
 	}
 
+	/**
+	 * Overload the addMoreActionsButtons function : add entries into the Create dropdown of the order card
+	 *
+	 * @param	array<string,mixed>	$parameters     Hook metadata (context, etc...)
+	 * @param	CommonObject		$object         The object to process
+	 * @param	?string				$action			Current action (if set). Generally create or edit or null
+	 * @param	HookManager			$hookmanager	Hook manager propagated to allow calling another hook
+	 * @return	int									Return integer < 0 on error, 0 on success, 1 to replace standard code
+	 */
+	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
+	{
+		global $user, $arrayforbutaction, $langs;
+
+		// Only the call made just before the Create dropdown rendering provides this array
+		if (in_array('ordercard', explode(':', $parameters['context'])) && isset($arrayforbutaction)) {
+			// Create proposal
+			$langs->load('licensemanager@licensemanager');
+			$arrayforbutaction[] = array(
+				'lang' => 'proposals',
+				'enabled' => (isModEnabled("propale") && $object->statut > Commande::STATUS_DRAFT && $object->getNbOfServicesLines() > 0),
+				'perm' => ($user->hasRight('propale', 'creer') == 1),
+				'label' => 'AddProposal',
+				'url' => '/comm/propal/card.php?action=create&origin=' . urlencode($object->element) . '&originid=' . ((int) $object->id) . '&socid=' . ((int) $object->socid),
+			);
+		}
+
+		return 0;
+	}
+
 	/* Add other hook methods here... */
 }

@@ -69,3 +69,4 @@ AlreadyCanceled = reeds geannuleerd
 LicenseExpired = Vervallen op
 DownloadModule = Download module
 DownloadModuleInstructions = Download het zip bestand en installeer in Dolibarr setup->modules
+AddProposal = Voorstel maken
