@@ -698,6 +698,8 @@ class ActionsLicenseManager extends CommonHookActions
 	{
 		global $langs, $user, $conf, $form;
 
+		/** @var FormWebPortal $form */
+
 		$error = 0; // Error counter
 		$this->resprints = '';
 
@@ -747,20 +749,20 @@ class ActionsLicenseManager extends CommonHookActions
 				}
 				$this->resprints .= '</td>';
 				if (in_array($parameters['currentcontext'], array('webportalpage'))) {
-					/** @var FormWebPortal $form  */
-					//$this->resprints .= '<td class="right">';
-					//$product = new Product($this->db);
-					//$product->fetch(5);
-					//$this->resprints .= $product->show_photos('product', $conf->product->multidir_output[$product->entity], 1, 1, 0, 0, 0, 120, 160, 0, 0, 0, '', 'photoref photokanban');
-					//$this->resprints .= '</td>';
-					// Download link
-					$order = new Commande($this->db);
-					$element = $order->element;
-					$this->resprints .= '<td class="nowraponall" data-label="' . $langs->trans('File') . '">';
-					$filename = dol_sanitizeFileName($obj->ref);
-					$filedir = $conf->{$element}->multidir_output[$entity] . '/' . dol_sanitizeFileName($obj->ref);
-					$this->resprints .= $form->getDocumentsLink($element, $filename, $filedir, '_', '', 1);
-					$this->resprints .= '</td>';
+					if (!$isExpired) {
+						$order = new Commande($this->db);
+						$element = $order->element;
+						$this->resprints .= '<td class="nowraponall" data-label="' . $langs->trans('File') . '">';
+						$filename = dol_sanitizeFileName($obj->ref);
+						$filedir = $conf->{$element}->multidir_output[$entity] . '/' . dol_sanitizeFileName($obj->ref);
+						$this->resprints .= $form->getDocumentsLink($element, $filename, $filedir, '_', '', 1);
+						$this->resprints .= '</td>';
+					} else {
+						$this->resprints .= '<td class="center">';
+						$this->resprints .= $langs->trans('RenewToDownload');
+						$this->resprints .= '</td>';
+					}
+
 				}
 			}
 		}
