@@ -705,7 +705,13 @@ class ActionsLicenseManager extends CommonHookActions
 			if ($user->rights->licensemanager->licensemanager->read) {
 				dol_include_once('/licensemanager/class/licenseorder.class.php');
 				$langs->load('licensemanager@licensemanager');
-				$obj = $parameters['obj'];
+				if (empty($parameters['record'])) {
+					$obj = $parameters['obj'];
+					$entity = $obj->element_entity;
+				} else {
+					$obj = $parameters['record'];
+					$entity = $obj->entity;
+				}
 				$product_ids = explode(",", $obj->product_ids);
 				$tooltip = '';
 				if (!empty($product_ids) && is_array($product_ids)) {
@@ -752,7 +758,7 @@ class ActionsLicenseManager extends CommonHookActions
 					$element = $order->element;
 					$this->resprints .= '<td class="nowraponall" data-label="' . $langs->trans('File') . '">';
 					$filename = dol_sanitizeFileName($obj->ref);
-					$filedir = $conf->{$element}->multidir_output[$obj->element_entity] . '/' . dol_sanitizeFileName($obj->ref);
+					$filedir = $conf->{$element}->multidir_output[$entity] . '/' . dol_sanitizeFileName($obj->ref);
 					$this->resprints .= $form->getDocumentsLink($element, $filename, $filedir, '_', '', 1);
 					$this->resprints .= '</td>';
 				}
@@ -919,6 +925,49 @@ class ActionsLicenseManager extends CommonHookActions
 		}
 
 		return 0;
+	}
+
+	/**
+	 * Overload the accessDownloadDocument function : check access to a document downloaded from the web portal
+	 *
+	 * @param	array<string,mixed>	$parameters     Hook metadata (modulepart, original_file, socId, entity, accessallowed, ...)
+	 * @param	CommonObject		$object         Not used
+	 * @param	?string				$action			Current action (if set)
+	 * @param	HookManager			$hookmanager	Hook manager propagated to allow calling another hook
+	 * @return	int									Return integer < 0 on error, 0 to continue standard code, 1 to replace standard code
+	 */
+	public function accessDownloadDocument($parameters, &$object, &$action, $hookmanager)
+	{
+		global $conf;
+
+		// Only for orders downloaded from the web portal (core document.php has no socId parameter)
+		if (!isset($parameters['socId']) || $parameters['modulepart'] != 'commande') {
+			return 0;
+		}
+
+		$context = Context::getInstance();
+
+		$modulepart = $parameters['modulepart'];
+		$type = dol_mimetype($parameters['original_file']);
+		if (GETPOST('type', 'alpha')) {
+			$type = GETPOST('type', 'alpha');
+		}
+
+		// check config access
+		// and file mime type (only PDF)
+		// and check login access
+		if (getDolGlobalInt('WEBPORTAL_ORDER_LIST_ACCESS')
+			&& in_array($type, array('application/pdf', 'archive'))
+			&& ($context->logged_thirdparty && $context->logged_thirdparty->id > 0)
+			&& $context->logged_thirdparty->id == $parameters['socId']
+		) {
+			if (isModEnabled($modulepart) && isset($conf->{$modulepart}->multidir_output[$parameters['entity']])) {
+				$parameters['original_file'] = $conf->{$modulepart}->multidir_output[$parameters['entity']] . '/' . $parameters['original_file'];
+				$parameters['accessallowed'] = 1;
+			}
+		}
+
+		return 1;
 	}
 
 	/* Add other hook methods here... */

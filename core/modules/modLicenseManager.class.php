@@ -103,6 +103,7 @@ class modLicenseManager extends DolibarrModules
 					'webportalpage',
 					'pdfgeneration',
 					'ordercard',
+					'document',
 				),
 				'entity' => '0',
 			),
