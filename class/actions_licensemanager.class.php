@@ -964,12 +964,13 @@ class ActionsLicenseManager extends CommonHookActions
 			&& $context->logged_thirdparty->id == $parameters['socId']
 		) {
 			if (isModEnabled($modulepart) && isset($conf->{$modulepart}->multidir_output[$parameters['entity']])) {
-				$parameters['original_file'] = $conf->{$modulepart}->multidir_output[$parameters['entity']] . '/' . $parameters['original_file'];
+				$this->results['pathdir'] =$conf->{$modulepart}->multidir_output[$parameters['entity']];
 				$parameters['accessallowed'] = 1;
+				return 1;
 			}
 		}
 
-		return 1;
+		return 0;
 	}
 
 	/* Add other hook methods here... */
